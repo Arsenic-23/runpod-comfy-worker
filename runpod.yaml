@@ -1,0 +1,14 @@
+version: '1.0'
+
+services:
+  comfy-worker:
+    image: <IMAGE_NAME>
+    env:
+      - MODEL_BASE_PATH=/workspace/ComfyUI/models
+      - SUPABASE_URL
+      - SUPABASE_KEY
+      - SUPABASE_BUCKET
+    command: ["bash", "start.sh"]
+    gpu: true
+    expose:
+      - "8188"

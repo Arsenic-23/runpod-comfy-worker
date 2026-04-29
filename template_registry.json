@@ -1,0 +1,45 @@
+{
+  "txt2img": {
+    "workflow": "txt2img.json",
+    "type": "image",
+    "inputs": [
+      "prompt",
+      "negative_prompt",
+      "seed"
+    ]
+  },
+  "img2img": {
+    "workflow": "img2img.json",
+    "type": "image",
+    "inputs": [
+      "prompt",
+      "negative_prompt",
+      "image_url",
+      "seed"
+    ]
+  },
+  "txt2vid": {
+    "workflow": "txt2vid.json",
+    "type": "video",
+    "inputs": [
+      "prompt",
+      "negative_prompt",
+      "seed"
+    ]
+  },
+  "img2vid": {
+    "workflow": "img2vid.json",
+    "type": "video",
+    "inputs": [
+      "image_url",
+      "seed"
+    ]
+  },
+  "upscale": {
+    "workflow": "upscale.json",
+    "type": "image",
+    "inputs": [
+      "image_url"
+    ]
+  }
+}

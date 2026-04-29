@@ -1,0 +1,83 @@
+import runpod
+import time
+import os
+import json
+from utils.injector import inject_inputs
+from utils.comfy_api import check_server_ready, queue_prompt, track_progress, get_output_files
+from utils.supabase_upload import upload_file
+from utils.workflow_loader import load_template
+
+def handler(job):
+    """
+    Main handler for RunPod Serverless.
+    """
+    job_input = job['input']
+    
+    # 1. Validate Input
+    template_name = job_input.get('template')
+    if not template_name:
+        return {"error": "template is required"}
+        
+    try:
+        workflow_data, workflow_type = load_template(template_name)
+    except Exception as e:
+        return {"error": str(e)}
+    
+    inputs = job_input.get('inputs', {})
+    
+    # 2. Inject Inputs
+    try:
+        workflow_data = inject_inputs(workflow_data, inputs)
+    except Exception as e:
+        return {"error": f"Input injection failed: {e}"}
+
+    # 3. Queue Prompt
+    prompt_id = queue_prompt(workflow_data)
+    if not prompt_id:
+        return {"error": "Failed to queue prompt to ComfyUI"}
+        
+    # 4. Poll for Output
+    start_time = time.time()
+    timeout = 600
+    history = None
+    
+    while time.time() - start_time < timeout:
+        history = track_progress(prompt_id)
+        if history:
+            break
+        time.sleep(1)
+        
+    if not history:
+        return {"error": "Timeout waiting for generation"}
+
+    # 5. Extract Outputs
+    output_files = get_output_files(history)
+    if not output_files:
+        return {"error": "No output files generated"}
+        
+    # 6. Upload Results
+    
+    result_url = None
+    for file_info in output_files:
+        path = file_info['path']
+        if os.path.exists(path):
+            result_url = upload_file(path)
+            break 
+            
+    if not result_url:
+        return {"error": "Failed to upload output to Supabase"}
+
+    return {
+        "status": "success",
+        "type": workflow_type,
+        "url": result_url,
+        "seed": inputs.get("seed"),
+        "template": template_name
+    }
+
+print("Waiting for ComfyUI to start...")
+while not check_server_ready():
+    time.sleep(1)
+print("ComfyUI is ready!")
+
+runpod.serverless.start({"handler": handler})
